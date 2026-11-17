@@ -9,8 +9,8 @@ This is repository for Final project Group 9. And we use this repository for our
 | Section | Member |
 ---|---|
 |Section 4-5 | Faraz|
-|Section 6 |  |
-|Section 7&8 |  |
+|Section 6 | Yingjing |
+|Section 7&8 | Amanda |
 
 
 See [] for task tracking and progress

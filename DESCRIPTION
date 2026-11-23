@@ -1,16 +1,28 @@
 Package: spider
-Title: What the Package Does (One Line, Title Case)
+Title: Final Project Group 9 
 Version: 0.0.0.9000
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
+Authors@R: c(
+    person("Faraz", "Ahmad", email = "fza0070@auburn.edu", role = "aut",
+           comment = "Sections 4-5: algorithm and tests"),
+    person("Yingjing", "Zhao", email = "yzz@auburn.edu", role = c("aut", "cre"),
+           comment = "Sections 3, 6 and 10: package, simulation, report"),
+    person("Amanda", "Matioli de Oliveira Chaves", email = "amc0369@auburn.edu", role = "aut",
+           comment = "Sections 7-8: real-data analysis and variant"))
+Description: This is Group 9's final project. Implements the SPIDER model-search algorithm, which screens
+    predictors, grows sparse regression models one variable at a time,
+    caps the number of evaluated candidates, and retains well-performing
+    models at each dimension.
 License: MIT + file LICENSE
-Config/roxygen2/version: 8.1.1
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-Suggests: 
+Config/roxygen2/version: 8.1.1
+Suggests:
+    testthat (>= 3.0.0),
     knitr,
     rmarkdown,
-    testthat (>= 3.0.0)
+    ISLR2
 Config/testthat/edition: 3
 VignetteBuilder: knitr
+Imports:
+    stats,
+    graphics

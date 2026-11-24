@@ -1,19 +1,209 @@
 ---
-title: "simulation"
+title: "Final project section 6"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{simulation}
+  %\VignetteIndexEntry{Simulation Study}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r, include = FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
-)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+# Set to TRUE once spider() is available in the package
+RUN_SPIDER <- FALSE
 ```
 
 ```{r setup}
 library(spider)
 ```
+
+## 1. Data-generating mechanism
+
+We simulate a Gaussian regression in which the response depends on three
+latent signals, $Z_1, Z_2, Z_3 \sim N(0, 1)$, which are never observed directly.
+Each latent signal is measured by a block of three observed predictors,
+
+$$X_{kj} = Z_k + \varepsilon_{kj}, \qquad \varepsilon_{kj} \sim N(0, 0.3^2), \quad j = 1, 2, 3,$$
+
+so predictors within a block have correlation of about
+$1 / (1 + 0.3^2) \approx 0.92$. Six additional noise predictors
+$N_1, \dots, N_6 \sim N(0, 1)$ are unrelated to the response. The response is
+
+$$Y = 2 Z_1 + 1.5 Z_2 + 1 Z_3 + e, \qquad e \sim N(0, 1).$$
+
+This gives $n = 300$ observations and $p = 15$ observed predictors. Because
+any member of a block is a noisy copy of the same latent signal, many different
+predictor subsets can approximate the true signal about equally well. This is
+the setting in which we expect a Rashomon effect.
+
+```{r dgp}
+simulate_spider_data <- function(n = 300, block_size = 3, n_noise = 6,
+                                 within_sd = 0.3, beta = c(2, 1.5, 1),
+                                 sigma = 1, seed = 2026) {
+  set.seed(seed)
+  K <- length(beta)
+  Z <- matrix(rnorm(n * K), n, K)                     # latent signals
+  X_blocks <- do.call(cbind, lapply(seq_len(K), function(k) {
+    Z[, k] + matrix(rnorm(n * block_size, sd = within_sd), n, block_size)
+  }))
+  X_noise <- matrix(rnorm(n * n_noise), n, n_noise)
+  X <- cbind(X_blocks, X_noise)
+  colnames(X) <- c(paste0("B", rep(seq_len(K), each = block_size), "_",
+                          rep(seq_len(block_size), K)),
+                   paste0("N", seq_len(n_noise)))
+  y <- as.vector(Z %*% beta + rnorm(n, sd = sigma))
+  block_id <- c(rep(seq_len(K), each = block_size), rep(0, n_noise))
+  names(block_id) <- colnames(X)
+  list(y = y, X = X, Z = Z, block_id = block_id)
+}
+
+sim <- simulate_spider_data()
+dim(sim$X)
+```
+
+## 2. Interchangeable predictor blocks
+
+Predictors `B1_1`–`B1_3`, `B2_1`–`B2_3`, and `B3_1`–`B3_3` form the three
+interchangeable blocks. Predictors `N1`–`N6` are pure noise.
+
+```{r blocks}
+knitr::kable(data.frame(predictor = names(sim$block_id),
+                        block = ifelse(sim$block_id == 0, "noise",
+                                       paste("block", sim$block_id))),
+             caption = "Block membership of the observed predictors")
+
+knitr::kable(round(cor(sim$X[, 1:9]), 2),
+             caption = "Correlations among block predictors")
+```
+
+## 3. Evaluation tools
+
+```{r helpers}
+# Jaccard distance between two predictor sets
+jaccard_dist <- function(a, b) 1 - length(intersect(a, b)) / length(union(a, b))
+
+# Mean pairwise Jaccard distance among a list of models
+mean_pairwise_jaccard <- function(models) {
+  if (length(models) < 2) return(NA_real_)
+  pr <- combn(length(models), 2)
+  mean(apply(pr, 2, function(ij) jaccard_dist(models[[ij[1]]], models[[ij[2]]])))
+}
+
+# Rashomon subset: models within delta AIC of the best model
+rashomon_subset <- function(aic, delta = 2) which(aic - min(aic) <= delta)
+
+# Block recovery: how many true blocks a model represents, and how many noise variables it includes
+block_recovery <- function(vars, block_id) {
+  hit <- unique(block_id[vars]); hit <- hit[hit > 0]
+  data.frame(n_blocks_hit = length(hit),
+             all_blocks   = length(hit) == max(block_id),
+             n_noise      = sum(block_id[vars] == 0))
+}
+
+# Quick checks of the helpers
+block_recovery(c(1, 5, 9, 12), sim$block_id)   # 3 blocks, 1 noise variable
+mean_pairwise_jaccard(list(c(1, 4, 7), c(2, 4, 7), c(3, 6, 9)))
+```
+
+A model **recovers the true signal** if it contains at least one predictor from
+each of the three blocks. We do not require any one exact predictor subset,
+because predictors within a block are interchangeable.
+
+## 4. Pre-specified settings
+
+All settings below were fixed before running SPIDER and were not changed
+after seeing results.
+
+```{r settings}
+settings <- data.frame(
+  label = c("narrow", "medium", "broad"),
+  q     = c(0.2, 0.4, 0.6),
+  m     = c(30, 100, 300)
+)
+p_max     <- 6     # largest model dimension searched
+delta_aic <- 2     # Rashomon tolerance: Delta AIC <= 2
+seed      <- 123   # seed passed to spider()
+knitr::kable(settings, caption = "SPIDER settings, from narrow to broad exploration")
+```
+
+Smaller `q` retains fewer models at each dimension, and smaller `m` evaluates
+fewer candidates, so the first row is the narrowest search.
+
+## 5. Running SPIDER
+
+```{r run, eval = RUN_SPIDER}
+runs <- lapply(seq_len(nrow(settings)), function(i) {
+  tm <- system.time(
+    fit <- spider(sim$y, sim$X, p_max = p_max, q = settings$q[i],
+                  m = settings$m[i], seed = seed)
+  )
+  list(fit = fit, time = tm[["elapsed"]])
+})
+```
+
+## 6. Results
+
+The summary below uses only the required return components
+(`group`, `criteria`, `selected_group`).
+
+```{r summarize, eval = RUN_SPIDER}
+# Flatten all evaluated models into a list of predictor sets with aligned AIC
+all_models <- function(fit) {
+  models <- list(); aic <- numeric(0)
+  for (d in seq_along(fit$group)) {
+    g <- fit$group[[d]]
+    if (is.null(g) || nrow(g) == 0) next
+    models <- c(models, lapply(seq_len(nrow(g)), function(i) g[i, ]))
+    aic <- c(aic, fit$criteria[[d]])
+  }
+  list(models = models, aic = aic)
+}
+
+summarize_run <- function(run, block_id, delta) {
+  fit <- run$fit
+  am  <- all_models(fit)
+  rs  <- rashomon_subset(am$aic, delta)
+  rec <- do.call(rbind, lapply(am$models[rs], block_recovery, block_id = block_id))
+  data.frame(
+    seconds          = run$time,
+    n_evaluated      = length(am$aic),
+    n_retained       = sum(lengths(fit$selected_group)),
+    best_aic         = min(am$aic),
+    n_rashomon       = length(rs),
+    mean_size        = mean(lengths(am$models[rs])),
+    jaccard_div      = mean_pairwise_jaccard(am$models[rs]),
+    pct_all_blocks   = 100 * mean(rec$all_blocks),
+    mean_noise_vars  = mean(rec$n_noise)
+  )
+}
+
+results <- cbind(settings,
+                 do.call(rbind, lapply(runs, summarize_run,
+                                       block_id = sim$block_id,
+                                       delta = delta_aic)))
+knitr::kable(results, digits = 2,
+             caption = "SPIDER performance under narrow, medium and broad exploration")
+```
+
+```{r size-dist, eval = RUN_SPIDER}
+# Model-size distribution of the Rashomon subset under each setting
+size_tab <- do.call(rbind, lapply(seq_along(runs), function(i) {
+  am <- all_models(runs[[i]]$fit)
+  rs <- rashomon_subset(am$aic, delta_aic)
+  data.frame(setting = settings$label[i], size = lengths(am$models[rs]))
+}))
+knitr::kable(table(size_tab$setting, size_tab$size),
+             caption = "Number of Rashomon models by model size")
+```
+
+## 7. Interpretation
+
+*(To be written after results are available.)* Discuss:
+
+- how computation time and the number of evaluated and retained models change
+  from narrow to broad;
+- whether the best AIC improves with broader exploration;
+- how many near-equivalent models the Rashomon subset contains and how
+  structurally different they are (Jaccard diversity);
+- whether the Rashomon models recover all three signal blocks while using
+  different members of each block.

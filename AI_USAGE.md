@@ -15,3 +15,11 @@
   separately fitted `lm()` models.
 - Add the chat link or export and the team's own review and validation evidence
   before submission.
+
+## Methods and model extraction, November 24, 2026
+
+- Codex drafted the S3 methods, the model extraction table, and their help
+  pages. Codex ran the README example from the installed package in R 4.3.3.
+- Extraction was checked against the stored model matrices, scores, and
+  retained row indices. Additional checks covered early stopping, all failed
+  fits, and plotting evaluated and retained counts to a PDF device.

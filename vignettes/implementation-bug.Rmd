@@ -1,0 +1,49 @@
+---
+title: "Implementation bug: customizing the SPIDER plot legend"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Implementation bug: customizing the SPIDER plot legend}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Failing example
+
+When preparing a figure, a caller might hide the legend and explain the bars
+in the caption. This small example is enough to reproduce the issue in commit
+`1b882ec`.
+
+```{r setup}
+library(spider)
+X <- cbind(1:8, c(2, 1, 3, 2, 5, 3, 4, 5))
+y <- c(3, 2, 5, 4, 8, 7, 8, 10)
+fit <- spider(y, X, p_max = 2, q = 1)
+```
+
+The call `plot(fit, legend.text = FALSE)` originally failed with the error
+`formal argument "legend.text" matched by multiple actual arguments`.
+
+## Cause and regression test
+
+`plot.spider()` passed its own `legend.text = TRUE` to `barplot()`. It also
+forwarded the caller's `legend.text = FALSE` through `...`. R received two
+values for the same argument and stopped before drawing the plot.
+
+The regression test in `tests/testthat/test-spider-methods.R` calls the plotting
+method with `legend.text = FALSE` and checks that its returned counts match the
+summary. Before the fix, this test failed on the call to `plot()`.
+
+```{r regression-test, eval=FALSE}
+by_dimension <- plot(fit, legend.text = FALSE)
+testthat::expect_identical(by_dimension, summary(fit)$by_dimension)
+```
+
+## Corrected behavior
+
+`plot.spider()` now accepts a named `legend.text` argument and forwards it once.
+The plot below omits the legend. For each model size, the lighter bar shows how
+many models were evaluated and the darker bar shows how many were retained.
+
+```{r corrected-plot, fig.width=6, fig.height=4}
+plot(fit, legend.text = FALSE)
+```

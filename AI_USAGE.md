@@ -23,3 +23,14 @@
 - Extraction was checked against the stored model matrices, scores, and
   retained row indices. Additional checks covered early stopping, all failed
   fits, and plotting evaluated and retained counts to a PDF device.
+
+## Invariants and regression tests, November 24, 2026
+
+- Codex drafted the permanent tests and the implementation bug vignette.
+- The legend regression test failed against the code in `1b882ec`: the caller's
+  setting and a hard-coded default were both passed to `barplot()`. Codex
+  changed the method to take `legend.text` explicitly and verified the same
+  test against the corrected code.
+- The baseline tests compare independently fitted AIC scores and known model
+  counts, and check that rejected or failed candidates remain aligned with
+  their original rows.

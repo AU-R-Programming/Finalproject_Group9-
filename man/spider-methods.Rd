@@ -20,7 +20,8 @@
   main = "SPIDER search by model size",
   xlab = "Number of predictors",
   ylab = "Number of models",
-  col = c("#A9BDCF", "#25496D")
+  col = c("#A9BDCF", "#25496D"),
+  legend.text = TRUE
 )
 }
 \arguments{
@@ -35,6 +36,9 @@ The print and summary methods accept these arguments for S3 compatibility.}
 \item{main, xlab, ylab}{Plot title and axis labels.}
 
 \item{col}{Colors for evaluated and retained bars, in that order.}
+
+\item{legend.text}{Set to \code{FALSE} to hide the legend, or supply two labels
+for the evaluated and retained bars. The default uses the bar labels.}
 }
 \value{
 \code{print()} returns its input invisibly. \code{summary()} returns a

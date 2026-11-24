@@ -10,6 +10,8 @@
 #'   The print and summary methods accept these arguments for S3 compatibility.
 #' @param main,xlab,ylab Plot title and axis labels.
 #' @param col Colors for evaluated and retained bars, in that order.
+#' @param legend.text Set to `FALSE` to hide the legend, or supply two labels
+#'   for the evaluated and retained bars. The default uses the bar labels.
 #' @return `print()` returns its input invisibly. `summary()` returns a
 #'   `summary.spider` object with a `by_dimension` data frame, the screening
 #'   pool (`id_screening`), and the search metadata (`meta`). `plot()` returns
@@ -68,11 +70,11 @@ print.summary.spider <- function(x, ...) {
 #' @export
 plot.spider <- function(x, ..., main = "SPIDER search by model size",
                         xlab = "Number of predictors", ylab = "Number of models",
-                        col = c("#A9BDCF", "#25496D")) {
+                        col = c("#A9BDCF", "#25496D"), legend.text = TRUE) {
   by_dimension <- spider_dimension_summary(x)
   counts <- rbind(Evaluated = by_dimension$evaluated, Retained = by_dimension$retained)
   graphics::barplot(counts, beside = TRUE, names.arg = by_dimension$dimension,
-                    legend.text = TRUE, main = main, xlab = xlab, ylab = ylab,
+                    legend.text = legend.text, main = main, xlab = xlab, ylab = ylab,
                     col = col, ...)
   invisible(by_dimension)
 }

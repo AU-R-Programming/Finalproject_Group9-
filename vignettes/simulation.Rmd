@@ -3,14 +3,17 @@ title: "Final project section 6"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Simulation Study}
-  %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  markdown: 
+    wrap: 72
 ---
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 # Set to TRUE once spider() is available in the package
-RUN_SPIDER <- FALSE
+RUN_SPIDER <- TRUE
 ```
 
 ```{r setup}
@@ -20,21 +23,23 @@ library(spider)
 ## 1. Data-generating mechanism
 
 We simulate a Gaussian regression in which the response depends on three
-latent signals, $Z_1, Z_2, Z_3 \sim N(0, 1)$, which are never observed directly.
-Each latent signal is measured by a block of three observed predictors,
+latent signals, $Z_1, Z_2, Z_3 \sim N(0, 1)$, which are never observed
+directly. Each latent signal is measured by a block of three observed
+predictors,
 
 $$X_{kj} = Z_k + \varepsilon_{kj}, \qquad \varepsilon_{kj} \sim N(0, 0.3^2), \quad j = 1, 2, 3,$$
 
 so predictors within a block have correlation of about
 $1 / (1 + 0.3^2) \approx 0.92$. Six additional noise predictors
-$N_1, \dots, N_6 \sim N(0, 1)$ are unrelated to the response. The response is
+$N_1, \dots, N_6 \sim N(0, 1)$ are unrelated to the response. The
+response is
 
 $$Y = 2 Z_1 + 1.5 Z_2 + 1 Z_3 + e, \qquad e \sim N(0, 1).$$
 
-This gives $n = 300$ observations and $p = 15$ observed predictors. Because
-any member of a block is a noisy copy of the same latent signal, many different
-predictor subsets can approximate the true signal about equally well. This is
-the setting in which we expect a Rashomon effect.
+This gives $n = 300$ observations and $p = 15$ observed predictors.
+Because any member of a block is a noisy copy of the same latent signal,
+many different predictor subsets can approximate the true signal about
+equally well. This is the setting in which we expect a Rashomon effect.
 
 ```{r dgp}
 simulate_spider_data <- function(n = 300, block_size = 3, n_noise = 6,
@@ -63,8 +68,8 @@ dim(sim$X)
 
 ## 2. Interchangeable predictor blocks
 
-Predictors `B1_1`–`B1_3`, `B2_1`–`B2_3`, and `B3_1`–`B3_3` form the three
-interchangeable blocks. Predictors `N1`–`N6` are pure noise.
+Predictors `B1_1`–`B1_3`, `B2_1`–`B2_3`, and `B3_1`–`B3_3` form the
+three interchangeable blocks. Predictors `N1`–`N6` are pure noise.
 
 ```{r blocks}
 knitr::kable(data.frame(predictor = names(sim$block_id),
@@ -105,9 +110,9 @@ block_recovery(c(1, 5, 9, 12), sim$block_id)   # 3 blocks, 1 noise variable
 mean_pairwise_jaccard(list(c(1, 4, 7), c(2, 4, 7), c(3, 6, 9)))
 ```
 
-A model **recovers the true signal** if it contains at least one predictor from
-each of the three blocks. We do not require any one exact predictor subset,
-because predictors within a block are interchangeable.
+A model **recovers the true signal** if it contains at least one
+predictor from each of the three blocks. We do not require any one exact
+predictor subset, because predictors within a block are interchangeable.
 
 ## 4. Pre-specified settings
 
@@ -126,8 +131,8 @@ seed      <- 123   # seed passed to spider()
 knitr::kable(settings, caption = "SPIDER settings, from narrow to broad exploration")
 ```
 
-Smaller `q` retains fewer models at each dimension, and smaller `m` evaluates
-fewer candidates, so the first row is the narrowest search.
+Smaller `q` retains fewer models at each dimension, and smaller `m`
+evaluates fewer candidates, so the first row is the narrowest search.
 
 ## 5. Running SPIDER
 
@@ -143,8 +148,8 @@ runs <- lapply(seq_len(nrow(settings)), function(i) {
 
 ## 6. Results
 
-The summary below uses only the required return components
-(`group`, `criteria`, `selected_group`).
+The summary below uses only the required return components (`group`,
+`criteria`, `selected_group`).
 
 ```{r summarize, eval = RUN_SPIDER}
 # Flatten all evaluated models into a list of predictor sets with aligned AIC
@@ -198,12 +203,33 @@ knitr::kable(table(size_tab$setting, size_tab$size),
 
 ## 7. Interpretation
 
-*(To be written after results are available.)* Discuss:
+Discuss:
 
-- how computation time and the number of evaluated and retained models change
-  from narrow to broad;
-- whether the best AIC improves with broader exploration;
-- how many near-equivalent models the Rashomon subset contains and how
-  structurally different they are (Jaccard diversity);
-- whether the Rashomon models recover all three signal blocks while using
-  different members of each block.
+1.  how computation time and the number of evaluated and retained models
+    change from narrow to broad
+
+    -   under the narrow setting (`q = 0.2`), the screening pool
+        contained only the three block-1 predictors, so the SPIDER
+        evaluated just 19 models and never reach blocks 2& 3
+
+    -   under the medium setting (`q = 0.4`), the screening pool
+        contained the three block-1 &2 predictors, so the SPIDER
+        evaluated 60 models, but the block 3 was still excluded
+
+    -   under the broad setting (`q = 0.6`), the screening pool
+        contained all three blocks and it is the only setting whose
+        Rashomom models recover every true signal block.
+
+2.  whether the best AIC improves with broader exploration
+
+    -   
+
+3.  how many near-equivalent models the Rashomon subset contains and how
+    structurally different they are (Jaccard diversity)
+
+    -   
+
+4.  whether the Rashomon models recover all three signal blocks while
+    using different members of each block
+
+    -   

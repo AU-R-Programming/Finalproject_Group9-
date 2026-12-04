@@ -1,0 +1,171 @@
+---
+title: "SPIDER: Final Project"
+author: "Group 9"
+date: "December 2026"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: cosmo
+    code_folding: show
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+library(spider)
+
+include_vignette <- function(path, prefix) {
+  content <- readLines(path, warn = FALSE)
+
+  # Remove YAML header
+  yaml <- which(trimws(content) == "---")
+
+  if (length(yaml) >= 2 && yaml[1] == 1) {
+    content <- content[-seq_len(yaml[2])]
+  }
+
+  # Add a unique prefix to named R chunks
+  content <- sub(
+    "^(```\\{r\\s+)([A-Za-z0-9_.-]+)",
+    paste0("\\1", prefix, "-\\2"),
+    content
+  )
+
+  # Render the vignette
+  cat(
+    knitr::knit_child(
+      text = content,
+      envir = new.env(parent = knitr::knit_global()),
+      quiet = TRUE
+    ),
+    sep = "\n"
+  )
+}
+```
+
+# Introduction
+
+This report presents the implementation, evaluation, and extension of the SPIDER algorithm for the STAT 6210 R Programming final project.
+
+**GitHub repository:** https://github.com/AU-R-Programming/Finalproject_Group9-
+
+# Package installation
+
+The SPIDER package is available on GitHub and can be installed using the `remotes` package.
+
+```{r installation, eval=FALSE}
+install.packages("remotes")
+
+remotes::install_github(
+  "AU-R-Programming/Finalproject_Group9-"
+)
+```
+
+After installation, load the package:
+
+```{r load-package, eval=FALSE}
+library(spider)
+```
+
+# Baseline SPIDER
+
+SPIDER is a model-search algorithm for sparse Gaussian linear regression. The baseline implementation evaluates candidate models across increasing model dimensions and uses quantile-based retention to select models for further exploration.
+
+The following example demonstrates the basic functionality of the package using simulated data.
+
+```{r baseline-example}
+library(spider)
+
+set.seed(1)
+
+X <- matrix(
+  rnorm(100 * 6), 100, 6,
+  dimnames = list(NULL, paste0("x", 1:6))
+)
+
+y <- X[, 1] - 2 * X[, 3] + rnorm(100)
+
+fit <- spider(y, X, p_max = 3, q = 0.5, m = 20)
+
+print(fit)
+head(extract_models(fit))
+```
+
+The `summary()` method reports the number of evaluated and retained models and the criterion thresholds by model dimension.
+
+```{r baseline-summary}
+summary(fit)
+```
+
+The `plot()` method provides a graphical comparison of evaluated and retained models.
+
+```{r baseline-plot, fig.width=7, fig.height=5}
+plot(fit)
+```
+
+
+# Simulation study
+
+```{r include-simulation, echo=FALSE, results='asis'}
+include_vignette(
+  "../vignettes/simulation.Rmd",
+  "simulation"
+)
+```
+
+
+# Real-data application
+
+```{r include-college, echo=FALSE, results='asis'}
+include_vignette(
+  "../vignettes/college.Rmd",
+  "college"
+)
+```
+
+# Rashomon-SPIDER variant
+
+```{r include-variant, echo=FALSE, results='asis'}
+include_vignette(
+  "../vignettes/variant.Rmd",
+  "variant"
+)
+```
+
+
+# Implementation bug
+
+```{r include-bug, echo=FALSE, results='asis'}
+include_vignette(
+  "../vignettes/implementation-bug.Rmd",
+  "bug"
+)
+```
+
+# Limitations
+
+The SPIDER algorithm reduces the computational cost of model search by restricting the candidate space. However, initial predictor screening and model retention may exclude potentially relevant models.
+
+The results depend on the selected criterion, retention parameters, maximum model dimension, and candidate evaluation budget. Additionally, the baseline and variant implementations are restricted to Gaussian regression.
+
+The empirical comparisons provide evidence under the selected simulation and real-data settings but do not establish the general superiority of either algorithm.
+
+# Division of labor
+
+- **Faraz Ahmad:** Baseline SPIDER implementation, model extraction, package methods, and implementation testing.
+- **Yingjing Zhao:** Package structure and simulation study.
+- **Amanda Matioli:** Real-data application, Rashomon-SPIDER variant, variant testing, and final report integration.
+
+The use of AI tools is documented in the `AI_USAGE.md` file in the GitHub repository.
+
+# Session information
+
+```{r session-info}
+sessionInfo()
+```

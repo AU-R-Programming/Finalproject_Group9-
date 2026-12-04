@@ -26,8 +26,7 @@
   Deliberate errors and nonfinite scores were checked for alignment with model
   rows and exclusion from retention. Singleton AIC scores were compared with
   separately fitted `lm()` models.
-- Add the chat link or export and the team's own review and validation evidence
-  before submission.
+- Development and testing: [Faraz's shared conversation](https://chatgpt.com/share/6b11da6b-ead4-83ea-8017-7b4eea15e89a).
 
 ## Methods and model extraction, November 24, 2026
 
@@ -47,9 +46,35 @@
 - The baseline tests compare independently fitted AIC scores and known model
   counts, and check that rejected or failed candidates remain aligned with
   their original rows.
-  
 
-## Faraz Ahmad ( https://chatgpt.com/share/6b11da6b-ead4-83ea-8017-7b4eea15e89a )
+## Checks of AI-assisted changes
+
+These examples point to checks already recorded in the repository.
+
+1. The singleton scoring test compares SPIDER's AIC values with separate
+   `lm()` fits and checks the requested quantile. See
+   [the baseline tests](tests/testthat/test-spider.R).
+2. The candidate-generation tests use tied scores and known combinatorial
+   model counts to check deduplication before capping. They also check that
+   every evaluated child has a retained parent. See
+   [the baseline tests](tests/testthat/test-spider.R).
+3. The plot regression test exposed an error when `legend.text = FALSE`.
+   The fix passes the argument only once, and the regression test checks
+   both the call and the returned counts. See
+   [the bug vignette](vignettes/implementation-bug.Rmd).
+
+## Integration and review, December 4, 2026
+
+- OpenAI Codex compared the branches, integrated the application branch
+  locally, reviewed the deliverables against the rubric, and drafted
+  `DESIGN.md` and these AI-use updates.
+- Codex built the source package and ran `R CMD check --no-manual` with
+  R 4.5.2 on Windows. The tests and vignette rebuilds passed with no errors,
+  warnings, or notes. A fresh report render matched the committed analysis
+  output and all five plots. The simulation runtimes and session information
+  reflected the local environment.
+- Conversation link or export pending.
+
 ## Yingjing Zhao (link: https://claude.ai/share/1dd56776-f2d7-44aa-b300-0ed9daaa46f1), November 26, 2026
 - Step-by-step guidance for setting up the package skeleton with usethis.
 - Drafting the simulation vignette: data-generating function, helper

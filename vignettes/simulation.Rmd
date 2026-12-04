@@ -203,30 +203,17 @@ knitr::kable(table(size_tab$setting, size_tab$size),
 
 ## 7. Interpretation
 
-Discuss:
+From narrow to broad, the number of evaluated models rose from 19 to 60 to
+382, the number retained rose from 5 to 25 to 231, and the best AIC fell
+from 1330.43 to 1097.24 to 936.88. The table reports the elapsed times
+for this run. The broader searches took longer.
 
-1.  how computation time and the number of evaluated and retained models change from narrow to broad
+With $\Delta\text{AIC} \le 2$, the Rashomon subsets contained 2, 3,
+and 1 models, respectively. Mean pairwise Jaccard distance was 0.33 for the
+narrow search and 0.24 for the medium search. It was undefined for the broad
+search because only one model qualified. That model reached the six-predictor
+limit and included predictors from all three signal blocks.
 
-    -   under the narrow setting (`q = 0.2`), the screening pool
-        contained only the three block-1 predictors, so the SPIDER
-        evaluated just 19 models and never reach blocks 2& 3
-
-    -   under the medium setting (`q = 0.4`), the screening pool
-        contained the three block-1 &2 predictors, so the SPIDER
-        evaluated 60 models, but the block 3 was still excluded
-
-    -   under the broad setting (`q = 0.6`), the screening pool
-        contained all three blocks and it is the only setting whose
-        Rashomom models recover every true signal block.
-
-2.  whether the best AIC improves with broader exploration
-
-    -   Moving from narrow to broad, the number of evaluation from 19 to 60 to 382, retained models rose from 5 to 25 to 231, and the best AIC fell from 1330.4 to 1097.2 to 936.9. Computation time remained small (at most 0.2 seconds), but it is still positive increasing with the number of evaluated models.
-
-3.  how many near-equivalent models the Rashomon subset contains and how structurally different they are (Jaccard diversity)
-
-    -   With $\Delta\text{AIC} \le 2$, the Rashomon subset contained 2, 3, and 1 models, respectively. In the broad setting, the best model reached the six-predictor limit (`p_max`). Adding predictors from the same block can reduce measurement error and improve AIC, limiting the number of near-equivalent models.
-
-4.  whether the Rashomon models recover all three signal blocks while using different members of each block
-
-    -   Only the broad setting recovered all three signal block and no Rashomon models recovered all three blocks in narrow and median settings, because blocks 3 were excluded at the screening stage. 
+The narrow search screened in only block 1, and the medium search screened
+in only blocks 1 and 2. Only the broad search screened in predictors from
+all three blocks, which made full signal-block recovery possible.

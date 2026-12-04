@@ -2135,7 +2135,7 @@ exploration</caption>
 <td align="left">broad</td>
 <td align="right">0.6</td>
 <td align="right">300</td>
-<td align="right">0.23</td>
+<td align="right">0.29</td>
 <td align="right">382</td>
 <td align="right">231</td>
 <td align="right">936.88</td>
@@ -2198,47 +2198,20 @@ knitr::kable(table(size_tab$setting, size_tab$size),
 <div id="interpretation" class="section level2" number="4.7">
 <h2><span class="header-section-number">4.7</span> 7.
 Interpretation</h2>
-<p>Discuss:</p>
-<ol style="list-style-type: decimal">
-<li><p>how computation time and the number of evaluated and retained
-models change from narrow to broad</p>
-<ul>
-<li><p>under the narrow setting (<code>q = 0.2</code>), the screening
-pool contained only the three block-1 predictors, so the SPIDER
-evaluated just 19 models and never reach blocks 2&amp; 3</p></li>
-<li><p>under the medium setting (<code>q = 0.4</code>), the screening
-pool contained the three block-1 &amp;2 predictors, so the SPIDER
-evaluated 60 models, but the block 3 was still excluded</p></li>
-<li><p>under the broad setting (<code>q = 0.6</code>), the screening
-pool contained all three blocks and it is the only setting whose
-Rashomom models recover every true signal block.</p></li>
-</ul></li>
-<li><p>whether the best AIC improves with broader exploration</p>
-<ul>
-<li>Moving from narrow to broad, the number of evaluation from 19 to 60
-to 382, retained models rose from 5 to 25 to 231, and the best AIC fell
-from 1330.4 to 1097.2 to 936.9. Computation time remained small (at most
-0.2 seconds), but it is still positive increasing with the number of
-evaluated models.</li>
-</ul></li>
-<li><p>how many near-equivalent models the Rashomon subset contains and
-how structurally different they are (Jaccard diversity)</p>
-<ul>
-<li>With <span class="math inline">\(\Delta\text{AIC} \le 2\)</span>,
-the Rashomon subset contained 2, 3, and 1 models, respectively. In the
-broad setting, the best model reached the six-predictor limit
-(<code>p_max</code>). Adding predictors from the same block can reduce
-measurement error and improve AIC, limiting the number of
-near-equivalent models.</li>
-</ul></li>
-<li><p>whether the Rashomon models recover all three signal blocks while
-using different members of each block</p>
-<ul>
-<li>Only the broad setting recovered all three signal block and no
-Rashomon models recovered all three blocks in narrow and median
-settings, because blocks 3 were excluded at the screening stage.</li>
-</ul></li>
-</ol>
+<p>From narrow to broad, the number of evaluated models rose from 19 to
+60 to 382, the number retained rose from 5 to 25 to 231, and the best
+AIC fell from 1330.43 to 1097.24 to 936.88. The table reports the
+elapsed times for this run. The broader searches took longer.</p>
+<p>With <span class="math inline">\(\Delta\text{AIC} \le 2\)</span>, the
+Rashomon subsets contained 2, 3, and 1 models, respectively. Mean
+pairwise Jaccard distance was 0.33 for the narrow search and 0.24 for
+the medium search. It was undefined for the broad search because only
+one model qualified. That model reached the six-predictor limit and
+included predictors from all three signal blocks.</p>
+<p>The narrow search screened in only block 1, and the medium search
+screened in only blocks 1 and 2. Only the broad search screened in
+predictors from all three blocks, which made full signal-block recovery
+possible.</p>
 </div>
 </div>
 <div id="real-data-application" class="section level1" number="5">
@@ -2965,7 +2938,8 @@ the baseline and variant implementations are restricted to Gaussian
 regression.</p>
 <p>The empirical comparisons provide evidence under the selected
 simulation and real-data settings but do not establish the general
-superiority of either algorithm.</p>
+superiority of either algorithm. We did not measure the stability of
+model or predictor selection across repeated samples.</p>
 </div>
 <div id="division-of-labor" class="section level1" number="9">
 <h1><span class="header-section-number">9</span> Division of labor</h1>
@@ -2985,36 +2959,35 @@ file in the GitHub repository.</p>
 <h1><span class="header-section-number">10</span> Session
 information</h1>
 <pre class="r"><code>sessionInfo()
-#&gt; R version 4.6.0 (2026-04-24 ucrt)
+#&gt; R version 4.5.2 (2025-10-31 ucrt)
 #&gt; Platform: x86_64-w64-mingw32/x64
-#&gt; Running under: Windows 11 x64 (build 26100)
-#&gt; 
+#&gt; Running under: Windows 11 x64 (build 26200)
+#&gt;
 #&gt; Matrix products: default
 #&gt;   LAPACK version 3.12.1
-#&gt; 
+#&gt;
 #&gt; locale:
-#&gt; [1] LC_COLLATE=English_United States.utf8 
-#&gt; [2] LC_CTYPE=English_United States.utf8   
+#&gt; [1] LC_COLLATE=English_United States.utf8
+#&gt; [2] LC_CTYPE=English_United States.utf8
 #&gt; [3] LC_MONETARY=English_United States.utf8
-#&gt; [4] LC_NUMERIC=C                          
-#&gt; [5] LC_TIME=English_United States.utf8    
-#&gt; 
+#&gt; [4] LC_NUMERIC=C
+#&gt; [5] LC_TIME=English_United States.utf8
+#&gt;
 #&gt; time zone: America/Chicago
 #&gt; tzcode source: internal
-#&gt; 
+#&gt;
 #&gt; attached base packages:
-#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     
-#&gt; 
+#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base
+#&gt;
 #&gt; other attached packages:
 #&gt; [1] ISLR2_1.3-2       spider_0.0.0.9000
-#&gt; 
+#&gt;
 #&gt; loaded via a namespace (and not attached):
-#&gt;  [1] digest_0.6.39     R6_2.6.1          fastmap_1.2.0     xfun_0.59        
-#&gt;  [5] cachem_1.1.0      knitr_1.52        htmltools_0.5.9   rmarkdown_2.32   
-#&gt;  [9] stats4_4.6.0      lifecycle_1.0.5   cli_3.6.6         sass_0.4.10      
-#&gt; [13] jquerylib_0.1.4   compiler_4.6.0    rstudioapi_0.19.0 tools_4.6.0      
-#&gt; [17] evaluate_1.0.5    bslib_0.12.0      yaml_2.3.12       otel_0.2.0       
-#&gt; [21] jsonlite_2.0.0    rlang_1.2.0</code></pre>
+#&gt;  [1] digest_0.6.39   R6_2.6.1        fastmap_1.2.0   xfun_0.62
+#&gt;  [5] cachem_1.1.0    knitr_1.52      htmltools_0.5.9 rmarkdown_2.32
+#&gt;  [9] lifecycle_1.0.5 cli_3.6.6       sass_0.5.0      jquerylib_0.1.4
+#&gt; [13] compiler_4.5.2  tools_4.5.2     evaluate_1.0.5  bslib_0.12.0
+#&gt; [17] yaml_2.3.12     otel_0.3.0      rlang_1.3.0     jsonlite_2.0.0</code></pre>
 </div>
 
 

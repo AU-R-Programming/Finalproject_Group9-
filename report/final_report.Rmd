@@ -155,6 +155,7 @@ The SPIDER algorithm reduces the computational cost of model search by restricti
 The results depend on the selected criterion, retention parameters, maximum model dimension, and candidate evaluation budget. Additionally, the baseline and variant implementations are restricted to Gaussian regression.
 
 The empirical comparisons provide evidence under the selected simulation and real-data settings but do not establish the general superiority of either algorithm.
+We did not measure the stability of model or predictor selection across repeated samples.
 
 # Division of labor
 

@@ -18,6 +18,8 @@
 - Helped with understanding the base algorithm and initial coding
 - Helped with navigating through github branches
 - Helped with final assesment before submission
+- Checked the AI-assisted scoring code against AIC values from separate lm() fits.
+
 ## Yingjing Zhao (link: https://claude.ai/share/1dd56776-f2d7-44aa-b300-0ed9daaa46f1), November 26, 2026
 - Step-by-step guidance for setting up the package skeleton with usethis.
 - Drafting the simulation vignette: data-generating function, helper

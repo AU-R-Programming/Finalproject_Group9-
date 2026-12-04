@@ -16,4 +16,299 @@ knitr::opts_chunk$set(
 
 ```{r setup}
 library(spider)
+library(ISLR2)
 ```
+
+## Introduction
+
+This vignette applies the baseline SPIDER algorithm to the College dataset from the ISLR2 package, using out-of-state tuition (Outstate) as the response variable.
+
+## Data preparation
+
+### Data exploration
+
+```{r data-exploration}
+data("College")
+
+# Inspect the dimensions and structure of the dataset
+dim(College)
+str(College)
+
+# Check for missing values
+colSums(is.na(College))
+
+# Inspect the categorical predictor
+table(College$Private)
+```
+
+The College dataset contains 777 observations and 17 potential predictors, with Outstate as the response variable. To meet SPIDER's numeric matrix requirement, Private, the only categorical predictor, must be encoded numerically. Missing values were checked to ensure consistency across model comparisons. No missing values were found; therefore, no imputation or removal of observations was necessary.
+
+### Train/test split
+
+```{r train-test-split}
+# Set seed for reproducibility
+set.seed(2026)
+
+# Randomly select 80% of observations for training
+n <- nrow(College)
+train_idx <- sample(seq_len(n), size = floor(0.8 * n))
+
+# Create training and test datasets
+College_train <- College[train_idx, ]
+College_test <- College[-train_idx, ]
+
+# Check dataset dimensions
+dim(College_train)
+dim(College_test)
+```
+```{r}
+# Check that no observations appear in both sets
+length(intersect(rownames(College_train), rownames(College_test)))
+
+# Check that all observations are accounted for
+nrow(College_train) + nrow(College_test) == nrow(College)
+```
+
+### Design matrix
+
+```{r design-matrix}
+# Encode the categorical predictor
+College_train$Private <- as.integer(College_train$Private == "Yes")
+College_test$Private <- as.integer(College_test$Private == "Yes")
+
+# Separate the response variable
+y_train <- College_train$Outstate
+y_test <- College_test$Outstate
+
+# Construct numeric predictor matrices
+X_train <- as.matrix(subset(College_train, select = -Outstate))
+X_test <- as.matrix(subset(College_test, select = -Outstate))
+
+# Check matrix dimensions and data types
+dim(X_train)
+dim(X_test)
+is.numeric(X_train)
+is.numeric(X_test)
+
+# Check response vector lengths
+length(y_train)
+length(y_test)
+```
+## Baseline SPIDER analysis
+
+```{r baseline-spider}
+# Run baseline SPIDER using training data only
+college_fit <- spider(
+  y = y_train,
+  X = X_train,
+  p_max = 5,
+  q = 0.25,
+  m = 100,
+  family = "gaussian",
+  eval_func = stats::AIC,
+  seed = 2026,
+  quantile_type = 1
+)
+
+# Inspect the fitted SPIDER object
+summary(college_fit)
+```
+
+### Models evaluated and retained
+
+```{r model-summary}
+# Extract the summary by model dimension
+college_summary <- summary(college_fit)
+
+college_summary$by_dimension
+```
+
+```{r search-progression, fig.width=7, fig.height=5}
+
+plot(college_fit)
+
+```
+
+A total of 38 models were evaluated, of which 12 were retained across five dimensions. No model-fitting failures were observed. The number of evaluated and retained models progressively decreased as model dimension increased.
+
+
+### Model dimension and AIC
+
+```{r dimension-aic, fig.width=7, fig.height=5}
+# Extract evaluated models and retention status
+aic_data <- do.call(rbind, lapply(
+  seq_len(college_fit$meta$completed_depth), function(d) {
+    data.frame(
+      Dimension = d,
+      AIC = college_fit$criteria[[d]],
+      Retained = seq_along(college_fit$criteria[[d]]) %in%
+        college_fit$selected_group[[d]]
+    )
+  }
+))
+
+# Plot AIC by model dimension
+plot(
+  aic_data$Dimension,
+  aic_data$AIC,
+  col = ifelse(aic_data$Retained, "steelblue4", "gray70"),
+  pch = 19,
+  xaxt = "n",
+  xlab = "Number of predictors",
+  ylab = "AIC",
+  main = "AIC by model dimension"
+)
+
+axis(1, at = seq_len(college_fit$meta$completed_depth))
+
+legend(
+  "topright",
+  legend = c("Retained", "Not retained"),
+  col = c("steelblue4", "gray70"),
+  pch = 19,
+  bty = "n"
+)
+```
+
+The minimum AIC decreased from dimension one to four, reaching 11341.80. Adding a fifth predictor did not improve the criterion, suggesting that the four-predictor model provided the best balance between model fit and complexity among the evaluated models.
+
+
+## AIC-based Rashomon subset
+
+The final Rashomon subset was defined as all evaluated models with an AIC difference of no more than two units from the minimum observed AIC (ΔAIC ≤ 2).
+
+```{r rashomon-subset}
+# Extract all evaluated models
+all_models <- extract_models(college_fit)
+
+# Identify the minimum AIC
+min_aic <- min(all_models$criterion, na.rm = TRUE)
+
+# Calculate the difference from the minimum AIC
+all_models$delta_AIC <- all_models$criterion - min_aic
+
+# Define the Rashomon subset
+rashomon_models <- subset(all_models, delta_AIC <= 2)
+
+# Display the final models
+rashomon_models
+```
+
+### Final model composition
+
+```{r final-model-composition}
+# Assign model identifiers
+rashomon_models$model_id <- paste0("M", seq_len(nrow(rashomon_models)))
+
+# Convert predictor indices into predictor names
+rashomon_models$predictor_names <- vapply(
+  rashomon_models$predictors,
+  function(idx) paste(colnames(X_train)[idx], collapse = ", "),
+  character(1)
+)
+
+# Display final model composition
+rashomon_models[, c("model_id", "dimension", "predictor_names",
+                    "criterion", "delta_AIC")]
+```
+
+### Model refitting
+
+```{r refit-models}
+# Refit each final model using the complete training set
+final_fits <- lapply(rashomon_models$predictors, function(idx) {
+  train_data <- data.frame(
+    Outstate = y_train,
+    X_train[, idx, drop = FALSE]
+  )
+
+  lm(Outstate ~ ., data = train_data)
+})
+
+# Assign model identifiers
+names(final_fits) <- rashomon_models$model_id
+
+# Check AIC values after refitting
+sapply(final_fits, AIC)
+```
+
+## Test performance
+
+```{r test-rmse}
+# Generate predictions for each final model
+test_predictions <- lapply(final_fits, function(fit) {
+  predict(fit, newdata = as.data.frame(X_test))
+})
+
+# Calculate test RMSE for each model
+rashomon_models$test_RMSE <- sapply(
+  test_predictions,
+  function(pred) sqrt(mean((y_test - pred)^2))
+)
+
+# Compare final model performance
+rashomon_models[, c("model_id", "dimension", "criterion",
+                    "delta_AIC", "test_RMSE")]
+```
+
+Both models exhibited similar predictive performance on the test set, with RMSE values of 2374.03 and 2371.67 for M1 and M2, respectively. The inclusion of Top10perc in M2 resulted in only a marginal reduction in prediction error.
+
+## Model composition and diversity
+
+### Predictor inclusion frequency
+
+```{r predictor-frequency}
+# Count predictor occurrences across final models
+predictor_counts <- table(factor(
+  unlist(rashomon_models$predictors),
+  levels = seq_len(ncol(X_train))
+))
+
+# Construct predictor frequency table
+predictor_frequency <- data.frame(
+  Predictor = colnames(X_train),
+  Count = as.integer(predictor_counts),
+  Frequency = as.integer(predictor_counts) / nrow(rashomon_models)
+)
+
+# Sort predictors by inclusion frequency
+predictor_frequency <- predictor_frequency[
+  order(-predictor_frequency$Frequency), ]
+
+predictor_frequency
+```
+
+### Jaccard distance
+
+```{r jaccard-distance}
+# Define Jaccard distance
+jaccard_distance <- function(a, b) {
+  1 - length(intersect(a, b)) / length(union(a, b))
+}
+
+# Calculate pairwise Jaccard distances
+jaccard_matrix <- outer(
+  seq_len(nrow(rashomon_models)),
+  seq_len(nrow(rashomon_models)),
+  Vectorize(function(i, j) {
+    jaccard_distance(
+      rashomon_models$predictors[[i]],
+      rashomon_models$predictors[[j]]
+    )
+  })
+)
+
+# Assign model identifiers
+rownames(jaccard_matrix) <- rashomon_models$model_id
+colnames(jaccard_matrix) <- rashomon_models$model_id
+
+jaccard_matrix
+```
+
+## Interpretation and limitations
+
+The AIC-based Rashomon subset contained two models with similar predictive performance. Both models shared four predictors and differed only in the inclusion of Top10perc, resulting in a Jaccard distance of 0.20. These findings suggest limited evidence of the Rashomon effect, as the models achieved comparable performance but exhibited low structural diversity.
+
+However, the SPIDER search was restricted by the initial predictor screening, quantile-based retention, and maximum model dimension. Therefore, other models with similar predictive performance may exist but were not explored under the selected settings.
+
+

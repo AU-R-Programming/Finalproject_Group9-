@@ -1,5 +1,18 @@
 # AI usage
 
+## Amanda – Sections 7 and 8, December 2–3, 2026
+
+- - Tool: OpenAI ChatGPT.
+- Guidance on data preparation and statistical analysis.
+- Understanding and implementing the SPIDER algorithm and its variant.
+- Code development, debugging, testing, and validation.
+- Model comparison and performance evaluation.
+- Assistance with visualization, documentation, and interpretation
+  of results.
+- Identification of methodological and computational limitations.
+
+- Development: [ChatGPT conversation](https://chatgpt.com/c/6b102c01-8cdc-83ea-92b6-51c78c0063fd)
+
 ## Baseline implementation, November 24, 2026
 
 - Tool: OpenAI Codex. Faraz requested implementation of the first baseline

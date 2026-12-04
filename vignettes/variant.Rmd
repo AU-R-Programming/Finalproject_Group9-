@@ -1,0 +1,257 @@
+---
+title: "Rashomon-SPIDER"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{variant}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(spider)
+```
+
+## Introduction
+
+This vignette introduces Rashomon-SPIDER, a variant of the
+baseline SPIDER algorithm that replaces quantile-based
+retention with a dimension-specific criterion tolerance.
+
+The objective is to compare the two retention strategies
+under an equal computational budget.
+
+## Modified retention rule
+
+The baseline SPIDER algorithm retains models according to
+a specified quantile (q). In contrast, Rashomon-SPIDER
+retains models whose criterion values satisfy:
+
+$$
+C(S) - C_{\min,d} \leq \Delta_d
+$$
+
+where $C(S)$ is the criterion value of model $S$,
+$C_{\min,d}$ is the minimum criterion value at dimension
+$d$, and $\Delta_d$ is the retention tolerance.
+
+In this implementation, a constant tolerance (delta) is
+used across all dimensions. This differs from the final
+global AIC-based Rashomon filter, which is applied after
+the search across evaluated models.
+
+## Implementation
+
+The Rashomon-SPIDER variant is implemented in the
+spider_rashomon() function. The baseline spider()
+function remains unchanged.
+
+The new argument, delta, specifies a non-negative
+criterion tolerance and replaces the quantile
+arguments q and quantile_type.
+
+The function returns an object of class "spider",
+containing evaluated models, criterion values,
+retained model indices, screened predictors,
+retention thresholds, and search metadata.
+
+## Testing
+
+Six unit tests were implemented to verify:
+
+- Correct application of the retention rule.
+- Retention of minimum-criterion models when delta = 0.
+- Rejection of invalid tolerance values.
+- Reproducibility under a fixed random seed.
+- Early termination when no eligible children exist.
+- Compliance with the candidate evaluation cap.
+
+All six tests passed. The existing package tests
+also passed, with no failures.
+
+## Data preparation
+
+The comparison uses the College dataset from ISLR2,
+with Outstate as the response variable. The same
+training split used in the real-data vignette is
+adopted for consistency.
+
+
+```{r data-preparation}
+library(ISLR2)
+
+data("College")
+
+set.seed(2026)
+
+n <- nrow(College)
+train_idx <- sample(seq_len(n), size = floor(0.8 * n))
+
+College_train <- College[train_idx, ]
+
+College_train$Private <- as.integer(
+  College_train$Private == "Yes"
+)
+
+y_train <- College_train$Outstate
+
+X_train <- as.matrix(
+  subset(College_train, select = -Outstate)
+)
+
+dim(X_train)
+length(y_train)
+```
+
+## Computational budget
+
+Both algorithms use the same training data, evaluation
+criterion, maximum model dimension, candidate cap, and
+random seed. The maximum computational budget is 37
+model evaluations.
+
+```{r model-search}
+baseline_fit <- spider(
+  y = y_train,
+  X = X_train,
+  p_max = 5,
+  q = 0.25,
+  m = 5,
+  seed = 2026
+)
+
+variant_fit <- spider_rashomon(
+  y = y_train,
+  X = X_train,
+  p_max = 5,
+  delta = 200,
+  m = 5,
+  seed = 2026
+)
+
+summary(baseline_fit)
+summary(variant_fit)
+```
+
+## Search comparison
+
+```{r search-comparison}
+baseline_summary <- summary(baseline_fit)$by_dimension
+variant_summary <- summary(variant_fit)$by_dimension
+
+comparison <- data.frame(
+  Algorithm = c("Baseline", "Rashomon-SPIDER"),
+  Maximum_budget = c(37, 37),
+  Evaluated = c(
+    sum(baseline_summary$evaluated),
+    sum(variant_summary$evaluated)
+  ),
+  Retained = c(
+    sum(baseline_summary$retained),
+    sum(variant_summary$retained)
+  ),
+  Best_AIC = c(
+    min(baseline_summary$best_criterion),
+    min(variant_summary$best_criterion)
+  )
+)
+
+knitr::kable(comparison, digits = 2)
+```
+
+## Equal evaluation budget
+
+To account for differences in the actual number of
+evaluated models, both algorithms are compared using
+the first 31 model evaluations.
+
+```{r equal-budget}
+baseline_scores <- unlist(baseline_fit$criteria)
+variant_scores <- unlist(variant_fit$criteria)
+
+common_budget <- min(
+  length(baseline_scores),
+  length(variant_scores)
+)
+
+equal_budget <- data.frame(
+  Algorithm = c("Baseline", "Rashomon-SPIDER"),
+  Evaluated = rep(common_budget, 2),
+  Best_AIC = c(
+    min(baseline_scores[seq_len(common_budget)]),
+    min(variant_scores[seq_len(common_budget)])
+  )
+)
+
+knitr::kable(equal_budget, digits = 2)
+```
+
+## Search efficiency
+
+```{r search-efficiency}
+plot(
+  seq_along(baseline_scores),
+  cummin(baseline_scores),
+  type = "s",
+  col = "steelblue4",
+  lwd = 2,
+  xlim = c(1, max(length(baseline_scores),
+                  length(variant_scores))),
+  ylim = range(c(cummin(baseline_scores),
+                 cummin(variant_scores))),
+  xlab = "Number of evaluated models",
+  ylab = "Best AIC found",
+  main = "Search efficiency"
+)
+
+lines(
+  seq_along(variant_scores),
+  cummin(variant_scores),
+  type = "s",
+  col = "darkorange3",
+  lwd = 2
+)
+
+abline(v = common_budget, lty = 2, col = "gray50")
+
+legend(
+  "topright",
+  legend = c("Baseline", "Rashomon-SPIDER",
+             "Common evaluation budget"),
+  col = c("steelblue4", "darkorange3", "gray50"),
+  lty = c(1, 1, 2),
+  lwd = c(2, 2, 1),
+  bty = "n"
+)
+```
+
+## Interpretation
+
+Under the same maximum computational budget,
+Rashomon-SPIDER retained more models and achieved
+a lower overall AIC than the baseline algorithm.
+However, when considering the first 31 evaluations
+of each search, the baseline achieved a lower AIC.
+
+These results suggest that the tolerance-based
+retention strategy allows broader exploration of
+the model space, but does not necessarily improve
+search efficiency under a fixed evaluation budget.
+
+This comparison is limited to one dataset, one
+random seed, and the selected parameter settings.
+Therefore, the results do not establish the general
+superiority of either algorithm.
+
+
+
+
+
+
+

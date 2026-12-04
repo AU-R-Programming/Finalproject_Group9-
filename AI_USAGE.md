@@ -1,8 +1,8 @@
 # AI usage
 
-## Amanda – Sections 7 and 8, December 2–3, 2026
+## Amanda – Sections 7 and 8
 
-- - Tool: OpenAI ChatGPT.
+- Tool: OpenAI ChatGPT.
 - Guidance on data preparation and statistical analysis.
 - Understanding and implementing the SPIDER algorithm and its variant.
 - Code development, debugging, testing, and validation.
@@ -47,6 +47,9 @@
 - The baseline tests compare independently fitted AIC scores and known model
   counts, and check that rejected or failed candidates remain aligned with
   their original rows.
+  
+
+## Faraz Ahmad ( https://chatgpt.com/share/6b11da6b-ead4-83ea-8017-7b4eea15e89a )
 ## Yingjing Zhao (link: https://claude.ai/share/1dd56776-f2d7-44aa-b300-0ed9daaa46f1), November 26, 2026
 - Step-by-step guidance for setting up the package skeleton with usethis.
 - Drafting the simulation vignette: data-generating function, helper
